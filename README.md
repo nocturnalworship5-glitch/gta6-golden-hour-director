@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.jpg" alt="Golden Hour &amp; Neon Vice Lighting Director Banner" width="100%">
+</p>
+
 # Golden Hour & Neon Vice Lighting Director + Photo Mode Studio
 
 [![VISE 0.9.10+](https://img.shields.io/badge/VISE-0.9.10%2B-ff6b35?style=flat-square)](https://github.com/letilav0/VISE)
