@@ -2,7 +2,7 @@
   "schema": "vise.vmod.v1",
   "id": "golden-hour-director",
   "name": "Golden Hour & Neon Vice Lighting Director",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "nocturnalworship5-glitch",
   "min_vise_version": "0.9.10",
   "depends": []

@@ -2,6 +2,14 @@
 
 All notable changes to **Golden Hour & Neon Vice Lighting Director** will be documented in this file.
 
+## [1.0.1] - 2026-12-26
+
+### Fixed & Improved
+- **Zero-Glitch RTGI Default (`smart_pacing = false`)**: Smart Daylight Pacing is now opt-in instead of enabled on boot, stopping continuous `CLOCK::SET_CLOCK_TIME` calls that could cause hardware Ray-Traced GI / shadow re-stepping and stutters on spawn. When enabled, clock steps are gently rate-limited to at most once every 2.0 real seconds.
+- **DLSS Frame Generation Focus-Safe Hotkeys (`Ctrl+Shift+...`)**: Replaced all `Alt+...` shortcuts (and Photo Mode `Alt` fine-move -> `Tab`) with `Ctrl+Shift+...` combos so Windows `WM_SYSKEYDOWN` never bounces window focus or resets DLSS Frame Generation (`2x/3x/4x`).
+- **True Zero-Idle Native Path & Throttled Menu Polling**: Throttled `bridge:poll()` from every frame to 2 Hz and bypassed all world/clock native calls on idle frames (`0` native calls/frame while idle).
+- **Spotless Startup**: Composition Guides now default to `Off` until enabled (`Ctrl+Shift+G`).
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

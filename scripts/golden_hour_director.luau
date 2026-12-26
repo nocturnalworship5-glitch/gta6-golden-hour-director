@@ -23,10 +23,10 @@
 --          (0.55x) while gliding briskly through harsh midday (2.20x) and dead
 --          late-night (1.80x), with smooth zone blending and external clock-jump
 --          detection so missions & sleep never fight the clock.
---   3. Independent Wet Street Reflections Boost (Alt+R):
+--   3. Independent Wet Street Reflections Boost (Ctrl+Shift+R):
 --        * Toggle mirror-wet RT asphalt reflections on any clear sky or preset
 --          without rain particle cost, plus instant "Dry Streets Now".
---   4. Full 6-DoF Photo Mode Studio (Alt+P):
+--   4. Full 6-DoF Photo Mode Studio (Ctrl+Shift+P):
 --        * Real-time steady-clock camera movement (stays silky-smooth even in
 --          0.05x Photo Freeze!), freezes player ped & current vehicle safely,
 --          auto-restores prior time scale & clock state on exit.
@@ -34,14 +34,14 @@
 --          and shadows while framing your shot.
 --        * Pro Lens Presets (24mm, 35mm, 50mm, 85mm, 135mm), Roll, FOV, Speed.
 --        * Full Keyboard + Gamepad (Xbox / DualSense) Photo Mode controls.
---        * Composition Overlays (Alt+G): Rule of Thirds, Golden Ratio, 2.39:1
+--        * Composition Overlays (Ctrl+Shift+G): Rule of Thirds, Golden Ratio, 2.39:1
 --          Anamorphic Cinema Bars, Thirds + Cinema.
---        * Clean Hide HUD (Alt+H): hides game HUD, minimap, and our own pill.
+--        * Clean Hide HUD (Ctrl+Shift+H): hides game HUD, minimap, and our own pill.
 --   5. Triple Control Surfaces:
 --        * `vise-menu` -> Extensions -> "Golden Hour & Neon Director"
 --        * VISE Overlay Studio Panel (`vise.ui.on_menu`) with full live sliders
---        * Non-overlapping Alt+... hotkeys (never conflicts with driving/typing
---          or `discord_rpc.luau`)
+--        * DLSS-G focus-safe Ctrl+Shift+... hotkeys (never triggers Windows Alt
+--          WM_SYSKEYDOWN focus bounces or collides with driving/typing)
 --
 -- Threading Contract:
 --   * ALL `vise.native.call` invocations happen strictly inside `vise.on_tick`
@@ -394,7 +394,7 @@ end
 
 -- Lighting & atmosphere preferences
 local preset_index: number = load_int("preset_index", 1, 1, #LOOK_PRESETS)
-local smart_pacing: boolean = load_bool("smart_pacing", true)
+local smart_pacing: boolean = load_bool("smart_pacing", false)
 local smooth_transitions: boolean = load_bool("smooth_transitions", true)
 local transition_duration_s: number = load_num("transition_duration_s", 2.5, 0.5, 10.0)
 local sweep_sun_on_preset: boolean = load_bool("sweep_sun_on_preset", true)
@@ -409,7 +409,7 @@ local use_12h_clock: boolean = load_bool("use_12h_clock", false)
 local photo_auto_freeze: boolean = load_bool("photo_auto_freeze", true)
 local photo_hide_player: boolean = load_bool("photo_hide_player", false)
 local photo_keep_bars_clean: boolean = load_bool("photo_keep_bars_clean", false)
-local guide_mode: number = load_int("guide_mode", 2, 1, #GUIDE_MODES) -- default Rule of Thirds in Photo Mode
+local guide_mode: number = load_int("guide_mode", 1, 1, #GUIDE_MODES) -- default Off for spotless gameplay
 local cam_base_speed: number = load_num("cam_base_speed", 16.0, 2.0, 100.0)
 local cam_boost_mult: number = load_num("cam_boost_mult", 3.0, 1.5, 6.0)
 local cam_smoothing: number = load_num("cam_smoothing", 11.0, 3.0, 22.0)
@@ -442,6 +442,10 @@ local pacing_paused_by_us = false
 local virtual_day_sec = hms_to_day_sec(12, 0, 0)
 local last_written_day_sec = -1
 local clock_poll_accum_s = 0.0
+local pacing_write_accum_s = 0.0
+local world_ready_cached = false
+local world_ready_accum_s = 0.0
+local bridge_poll_accum_s = 0.0
 
 -- Smooth transition interpolator
 type TransitionState = {
@@ -602,9 +606,9 @@ local function sync_menu_state()
     menu_page:set_toggle("smooth_transitions", smooth_transitions)
     menu_page:set_toggle("blackout", blackout_mode)
     menu_page:set_toggle("show_hud_pill", show_hud_pill)
-    menu_page:set_label("cycle_look", "Cycle Look (" .. active_look_name .. ") [Alt+L]")
-    menu_page:set_label("cycle_guides", "Photo Guides (" .. GUIDE_MODES[guide_mode] .. ") [Alt+G]")
-    menu_page:set_label("cycle_slowmo", "Slow-Motion (" .. World.format_time_scale(active_time_scale) .. ") [Alt+M]")
+    menu_page:set_label("cycle_look", "Cycle Look (" .. active_look_name .. ") [Ctrl+Shift+L]")
+    menu_page:set_label("cycle_guides", "Photo Guides (" .. GUIDE_MODES[guide_mode] .. ") [Ctrl+Shift+G]")
+    menu_page:set_label("cycle_slowmo", "Slow-Motion (" .. World.format_time_scale(active_time_scale) .. ") [Ctrl+Shift+9]")
 end
 
 local function queue_look_preset(idx: number)
@@ -723,16 +727,16 @@ local function cycle_slowmo()
 end
 
 -- Register `vise-menu` toggles & actions (compact footprint for 32 KiB shared budget)
-menu_page:add_action("cycle_look", "Cycle Look (Natural Live) [Alt+L]", "Step through 8 curated Leonida lighting looks and Natural Live.", queue_cycle_look)
-menu_page:add_toggle("photo_mode", "Photo Mode 6-DoF Camera [Alt+P]", "Enter/exit smooth 6-DoF Free Camera with live sun scrub & lens controls.", false, function(on: boolean)
+menu_page:add_action("cycle_look", "Cycle Look (Natural Live) [Ctrl+Shift+L]", "Step through 8 curated Leonida lighting looks and Natural Live.", queue_cycle_look)
+menu_page:add_toggle("photo_mode", "Photo Mode 6-DoF Camera [Ctrl+Shift+P]", "Enter/exit smooth 6-DoF Free Camera with live sun scrub & lens controls.", false, function(on: boolean)
     if on ~= photo_active then
         pending_photo_toggle = true
     end
 end)
-menu_page:add_toggle("hide_hud", "Clean Hide HUD [Alt+H]", "Hide game HUD, minimap, and status pill for spotless screenshots.", false, set_hide_hud)
-menu_page:add_toggle("smart_pacing", "Smart Golden-Hour Pacing [Alt+K]", "Slows sunrise, golden hour & neon nights; glides briskly past harsh midday.", smart_pacing, set_smart_pacing)
-menu_page:add_toggle("wet_streets", "Neon Wet Streets Boost [Alt+R]", "Mirror-wet RT reflections on clear skies with zero rain FPS penalty.", wet_streets_boost, set_wet_streets)
-menu_page:add_toggle("freeze_clock", "Freeze Sun & Clock [Ctrl+Alt+K]", "Lock the sun at the exact current angle.", freeze_clock, set_freeze_clock)
+menu_page:add_toggle("hide_hud", "Clean Hide HUD [Ctrl+Shift+H]", "Hide game HUD, minimap, and status pill for spotless screenshots.", false, set_hide_hud)
+menu_page:add_toggle("smart_pacing", "Smart Golden-Hour Pacing [Ctrl+Shift+K]", "Opt-in: slows sunrise, golden hour & neon nights (updates clock gently every 2s).", smart_pacing, set_smart_pacing)
+menu_page:add_toggle("wet_streets", "Neon Wet Streets Boost [Ctrl+Shift+R]", "Mirror-wet RT reflections on clear skies with zero rain FPS penalty.", wet_streets_boost, set_wet_streets)
+menu_page:add_toggle("freeze_clock", "Freeze Sun & Clock [Ctrl+Shift+C]", "Lock the sun at the exact current angle.", freeze_clock, set_freeze_clock)
 menu_page:add_action("look_golden_hour", "Look: Miami Golden Hour (18:35)", LOOK_PRESETS[1].tagline, function() queue_look_preset(1) end)
 menu_page:add_action("look_neon_wet", "Look: Neon Vice Wet Night (22:45)", LOOK_PRESETS[2].tagline, function() queue_look_preset(2) end)
 menu_page:add_action("look_pink_dusk", "Look: Vice Pink Dusk (19:25)", LOOK_PRESETS[3].tagline, function() queue_look_preset(3) end)
@@ -741,8 +745,8 @@ menu_page:add_action("look_after_rain", "Look: After-Rain Sunset (18:10)", LOOK_
 menu_page:add_action("look_bayou_mist", "Look: Bayou Morning Mist (05:45)", LOOK_PRESETS[6].tagline, function() queue_look_preset(6) end)
 menu_page:add_action("look_night_storm", "Look: Midnight Storm (00:30)", LOOK_PRESETS[7].tagline, function() queue_look_preset(7) end)
 menu_page:add_action("look_ocean_morning", "Look: Crisp Ocean Morning (09:15)", LOOK_PRESETS[8].tagline, function() queue_look_preset(8) end)
-menu_page:add_action("cycle_guides", "Photo Guides (Rule of Thirds) [Alt+G]", "Cycle Rule of Thirds, Golden Ratio, and 2.39:1 Anamorphic Cinema Bars.", cycle_guide_mode)
-menu_page:add_action("cycle_slowmo", "Slow-Motion (1.00x) [Alt+M]", "Step time scale: 1.00x -> 0.50x -> 0.25x -> 0.05x.", cycle_slowmo)
+menu_page:add_action("cycle_guides", "Photo Guides (Off) [Ctrl+Shift+G]", "Cycle Off, Rule of Thirds, Golden Ratio, and 2.39:1 Anamorphic Cinema Bars.", cycle_guide_mode)
+menu_page:add_action("cycle_slowmo", "Slow-Motion (1.00x) [Ctrl+Shift+9]", "Step time scale: 1.00x -> 0.50x -> 0.25x -> 0.05x.", cycle_slowmo)
 menu_page:add_toggle("smooth_transitions", "Smooth Look Transitions", "Blend weather, puddles, ocean & sun sweep smoothly when switching looks.", smooth_transitions, set_smooth_transitions)
 menu_page:add_toggle("blackout", "City Blackout (Starry Sky)", "Disable distant city LOD lights for dramatic night photography.", blackout_mode, set_blackout)
 menu_page:add_toggle("show_hud_pill", "Show Director Pill", "Toggle compact status pill (always auto-hides when Clean Hide HUD is ON).", show_hud_pill, set_show_hud_pill)
@@ -750,23 +754,23 @@ menu_page:add_action("lightning_now", "Trigger Lightning Flash", "Fire an instan
     pending_lightning = true
     show_toast("Lightning Flash!", 1200)
 end)
-menu_page:add_action("restore_all", "Restore Natural World [Alt+0]", "Exit Photo Mode, restore HUD, dynamic weather, natural clock & 1.00x.", function()
+menu_page:add_action("restore_all", "Restore Natural World [Ctrl+Shift+0]", "Exit Photo Mode, restore HUD, dynamic weather, natural clock & 1.00x.", function()
     pending_restore_reason = "menu_reset"
 end)
 
 sync_menu_state()
 bridge:sync(true)
 
--- Non-overlapping rising-edge hotkeys (strict Alt modifiers so normal gameplay keys stay clean)
-local key_cycle_look = MenuBridge.bind_key("L", { alt = true })
-local key_photo_mode = MenuBridge.bind_key("P", { alt = true })
-local key_hide_hud = MenuBridge.bind_key("H", { alt = true })
-local key_wet_streets = MenuBridge.bind_key("R", { alt = true })
-local key_smart_pacing = MenuBridge.bind_key("K", { alt = true })
-local key_freeze_clock = MenuBridge.bind_key("K", { ctrl = true, alt = true })
-local key_cycle_slowmo = MenuBridge.bind_key("M", { alt = true })
-local key_cycle_guides = MenuBridge.bind_key("G", { alt = true })
-local key_restore_all = MenuBridge.bind_key("0", { alt = true })
+-- DLSS-G focus-safe Ctrl+Shift hotkeys (never triggers Windows Alt menu focus bounce!)
+local key_cycle_look = MenuBridge.bind_key("L", { ctrl = true, shift = true })
+local key_photo_mode = MenuBridge.bind_key("P", { ctrl = true, shift = true })
+local key_hide_hud = MenuBridge.bind_key("H", { ctrl = true, shift = true })
+local key_wet_streets = MenuBridge.bind_key("R", { ctrl = true, shift = true })
+local key_smart_pacing = MenuBridge.bind_key("K", { ctrl = true, shift = true })
+local key_freeze_clock = MenuBridge.bind_key("C", { ctrl = true, shift = true })
+local key_cycle_slowmo = MenuBridge.bind_key("9", { ctrl = true, shift = true })
+local key_cycle_guides = MenuBridge.bind_key("G", { ctrl = true, shift = true })
+local key_restore_all = MenuBridge.bind_key("0", { ctrl = true, shift = true })
 
 -- Photo Mode in-camera rising-edge keys (only polled while Photo Mode is active)
 local key_sun_back = MenuBridge.bind_key("LBRACKET")
@@ -1158,7 +1162,7 @@ local function enter_photo_mode_native()
     end
 
     sync_menu_state()
-    show_toast("Photo Mode ON  |  [ / ] Sun Scrub  |  Alt+H Clean Capture", 2600)
+    show_toast("Photo Mode ON  |  [ / ] Sun Scrub  |  Ctrl+Shift+H Clean Capture", 2600)
     vise.events.emit("golden_hour:photo_mode", { active = true, fov = cam_fov, roll = cam_roll })
     vise.log(string.format("golden_hour_director: Photo Mode ON at (%.1f, %.1f, %.1f)", cam_x, cam_y, cam_z))
 end
@@ -1222,13 +1226,13 @@ local function step_photo_camera_native(real_dt: number)
         look_y += vise.input.pad_axis("RY")
     end
 
-    local fine_mult = if vise.input.is_down("ALT") then 0.30 else 1.0
+    local fine_down = vise.input.is_down("TAB")
+    local fine_mult = if fine_down then 0.30 else 1.0
     cam_pitch = clamp(cam_pitch + look_y * cam_look_speed * fine_mult * real_dt, -89.0, 89.0)
     cam_yaw = (cam_yaw + look_x * cam_look_speed * fine_mult * real_dt) % 360.0
 
-    -- Roll (Q/E or LB/RB) and Speed Tuning (Alt+Q/E)
-    local alt_down = vise.input.is_down("ALT")
-    if alt_down then
+    -- Roll (Q/E or LB/RB) and Speed Tuning (Tab+Q/E) - zero Alt usage so DLSS-G stays locked!
+    if fine_down then
         if vise.input.is_down("Q") then
             cam_base_speed = clamp(cam_base_speed - 22.0 * real_dt, 2.0, 100.0)
         end
@@ -1407,7 +1411,7 @@ end
 if not vise.native.available() then
     vise.log("golden_hour_director: loaded in offline mode (natives unavailable)")
 else
-    vise.log("golden_hour_director: ready (Alt+L Looks | Alt+P Photo Mode | Alt+R Wet Streets | Alt+K Smart Pacing | Alt+H Clean HUD | Alt+0 Restore)")
+    vise.log("golden_hour_director: ready (Ctrl+Shift+L Looks | Ctrl+Shift+P Photo | Ctrl+Shift+R Wet | Ctrl+Shift+K Pacing | Ctrl+Shift+H HUD | Ctrl+Shift+0 Restore)")
 end
 
 -- ---------------------------------------------------------------------------
@@ -1424,10 +1428,14 @@ vise.on_tick(function(dt: number)
         last_real_clock = now_clk
     end
 
-    -- 1) Poll `vise-menu` Extensions commands
-    bridge:poll()
+    -- 1) Poll `vise-menu` Extensions commands at 2 Hz (avoids per-frame disk I/O!)
+    bridge_poll_accum_s += real_dt
+    if bridge_poll_accum_s >= 0.5 then
+        bridge_poll_accum_s = 0.0
+        bridge:poll()
+    end
 
-    -- 2) Rising-edge Alt hotkeys (check stricter multi-modifier combos first)
+    -- 2) Rising-edge DLSS-G focus-safe Ctrl+Shift hotkeys
     if key_restore_all() then
         pending_restore_reason = "hotkey"
     elseif key_freeze_clock() then
@@ -1467,9 +1475,62 @@ vise.on_tick(function(dt: number)
         return
     end
 
-    -- 5) Sample stock ms-per-game-minute & apply persisted overrides once world is live
-    local world_ready = is_world_ready_for_clock()
-    if not ms_per_min_sampled then
+    -- 5) Fast-path idle exit: ZERO native calls per frame when idle!
+    local has_pending = pending_photo_toggle
+        or pending_photo_freeze_sync
+        or pending_photo_hide_player_sync
+        or pending_hud_sync
+        or pending_natural_weather
+        or pending_preset_idx ~= nil
+        or pending_clock_set ~= nil
+        or pending_clock_nudge_min ~= 0
+        or pending_wet_sync
+        or pending_puddle_manual ~= nil
+        or pending_dry_now
+        or pending_beaufort_manual ~= nil
+        or pending_wind_manual ~= nil
+        or pending_blackout_sync
+        or pending_lightning
+        or pending_slowmo_scale ~= nil
+        or pending_freeze_sync
+        or pending_pacing_sync
+
+    local needs_active_loop = has_pending
+        or photo_active
+        or transition.active
+        or smart_pacing
+        or (director_look_active and active_lightning_interval > 0.0)
+        or (not initial_prefs_applied and (wet_streets_boost or blackout_mode or freeze_clock))
+
+    if not needs_active_loop then
+        -- Only poll clock at 0.5 Hz when the HUD pill is visible; otherwise 0 natives/sec!
+        if show_hud_pill then
+            clock_poll_accum_s += real_dt
+            if clock_poll_accum_s >= 2.0 then
+                clock_poll_accum_s = 0.0
+                local ok_c, ch, cm, cs = World.get_clock()
+                if ok_c then
+                    live_hour, live_minute, live_second = ch, cm, cs
+                    has_live_clock = true
+                    local sec = hms_to_day_sec(ch, cm, cs)
+                    local mult, phase = smart_pacing_multiplier(sec)
+                    live_pacing_mult = mult
+                    live_phase_label = phase
+                end
+            end
+        end
+        return
+    end
+
+    -- Poll world readiness at 1 Hz (or immediately while uninitialized)
+    world_ready_accum_s += real_dt
+    if world_ready_accum_s >= 1.0 or not world_ready_cached then
+        world_ready_accum_s = 0.0
+        world_ready_cached = is_world_ready_for_clock()
+    end
+    local world_ready = world_ready_cached
+
+    if not ms_per_min_sampled and world_ready then
         local ok_ms, ms = ViseHelpers.get_ms_per_game_minute()
         if ok_ms and type(ms) == "number" and ms >= 500 and ms <= 60000 then
             base_ms_per_game_min = ms
@@ -1676,22 +1737,25 @@ vise.on_tick(function(dt: number)
                 end
             end
 
-            -- Advance virtual clock smoothly using real wall-clock dt scaled by active_time_scale
+            -- Advance virtual clock smoothly, writing SET_CLOCK_TIME at most once
+            -- every 2.0 real seconds so hardware RTGI & sun shadows never flicker!
             local game_secs_per_real_sec = 60000.0 / math.max(500.0, base_ms_per_game_min)
             local mult, phase = smart_pacing_multiplier(virtual_day_sec)
             live_pacing_mult = mult
             live_phase_label = phase
 
             virtual_day_sec = wrap_day_sec(virtual_day_sec + real_dt * active_time_scale * game_secs_per_real_sec * mult)
+            pacing_write_accum_s += real_dt
             local cur_int_sec = math.floor(virtual_day_sec)
-            if cur_int_sec ~= last_written_day_sec then
+            if pacing_write_accum_s >= 2.0 and cur_int_sec ~= last_written_day_sec then
+                pacing_write_accum_s = 0.0
                 set_clock_native(virtual_day_sec, false)
             end
         end
     else
-        -- Poll live in-game clock at 2 Hz when Smart Pacing is idle
+        -- Poll live in-game clock at 0.5 Hz when Smart Pacing is idle
         clock_poll_accum_s += real_dt
-        if clock_poll_accum_s >= 0.5 then
+        if clock_poll_accum_s >= 2.0 then
             clock_poll_accum_s = 0.0
             local ok_c, ch, cm, cs = World.get_clock()
             if ok_c then
@@ -1736,7 +1800,7 @@ vise.ui.on_menu(function()
         vise.ui.separator()
 
         -- Look Presets Grid (2 rows of 4)
-        vise.ui.text("Lighting & Atmosphere Looks (Alt+L cycles):")
+        vise.ui.text("Lighting & Atmosphere Looks (Ctrl+Shift+L cycles):")
         if vise.ui.button("Golden Hour") then queue_look_preset(1) end
         vise.ui.same_line()
         if vise.ui.button("Neon Wet Night") then queue_look_preset(2) end
@@ -1781,7 +1845,7 @@ vise.ui.on_menu(function()
             pending_clock_set = { h = live_hour, m = next_min, immediate = true }
         end
 
-        local next_wet_on, wet_on_changed = vise.ui.checkbox("Neon Wet Streets Reflections (Alt+R)", wet_streets_boost)
+        local next_wet_on, wet_on_changed = vise.ui.checkbox("Neon Wet Streets Reflections (Ctrl+Shift+R)", wet_streets_boost)
         if wet_on_changed then
             set_wet_streets(next_wet_on)
         end
@@ -1807,12 +1871,12 @@ vise.ui.on_menu(function()
             pending_wind_manual = if active_wind_speed < 0.0 then -1.0 else active_wind_speed
         end
 
-        local next_pace, pace_changed = vise.ui.checkbox("Smart Golden-Hour Daylight Pacing (Alt+K)", smart_pacing)
+        local next_pace, pace_changed = vise.ui.checkbox("Smart Golden-Hour Daylight Pacing (Ctrl+Shift+K)", smart_pacing)
         if pace_changed then
             set_smart_pacing(next_pace)
         end
 
-        local next_freeze, freeze_changed = vise.ui.checkbox("Freeze Sun & Clock (Ctrl+Alt+K)", freeze_clock)
+        local next_freeze, freeze_changed = vise.ui.checkbox("Freeze Sun & Clock (Ctrl+Shift+C)", freeze_clock)
         if freeze_changed then
             set_freeze_clock(next_freeze)
         end
@@ -1841,8 +1905,8 @@ vise.ui.on_menu(function()
 
         vise.ui.separator()
         -- Photo Mode Studio Controls
-        vise.ui.text("Photo Mode Studio (Alt+P Camera | Alt+H Clean Capture):")
-        if vise.ui.button(if photo_active then "Exit Photo Mode (Alt+P)" else "Enter Photo Mode (Alt+P)") then
+        vise.ui.text("Photo Mode Studio (Ctrl+Shift+P Camera | Ctrl+Shift+H Clean Capture):")
+        if vise.ui.button(if photo_active then "Exit Photo Mode (Ctrl+Shift+P)" else "Enter Photo Mode (Ctrl+Shift+P)") then
             pending_photo_toggle = true
         end
         vise.ui.same_line()
@@ -1881,7 +1945,7 @@ vise.ui.on_menu(function()
             vise.storage.set("cam_base_speed", cam_base_speed)
         end
 
-        local next_scale, scale_changed = vise.ui.slider_float("Time Scale (Alt+M)", active_time_scale, 0.05, 1.0)
+        local next_scale, scale_changed = vise.ui.slider_float("Time Scale (Ctrl+Shift+9)", active_time_scale, 0.05, 1.0)
         if scale_changed then
             queue_slowmo_scale(next_scale)
         end
@@ -1900,7 +1964,7 @@ vise.ui.on_menu(function()
             pending_photo_hide_player_sync = true
         end
 
-        local next_hud, hud_changed = vise.ui.checkbox("Clean Hide HUD (Alt+H)", hide_game_hud)
+        local next_hud, hud_changed = vise.ui.checkbox("Clean Hide HUD (Ctrl+Shift+H)", hide_game_hud)
         if hud_changed then
             set_hide_hud(next_hud)
         end
@@ -1923,7 +1987,7 @@ vise.ui.on_menu(function()
         end
 
         vise.ui.separator()
-        if vise.ui.button("Restore Natural World & Camera (Alt+0)") then
+        if vise.ui.button("Restore Natural World & Camera (Ctrl+Shift+0)") then
             pending_restore_reason = "studio_reset"
         end
     end, {
@@ -2073,7 +2137,7 @@ vise.ui.on_hud(function()
         vise.ui.draw_text(
             x + 14,
             y + 68,
-            "Alt Fine | Shift Boost | Alt+H Clean Capture | Alt+P Exit",
+            "Tab Fine | Shift Boost | Ctrl+Shift+H Clean | Ctrl+Shift+P Exit",
             0.66,
             0.74,
             0.86,
@@ -2083,7 +2147,7 @@ vise.ui.on_hud(function()
         local line2 = if toast_text ~= nil
             then toast_text
             else string.format(
-                "%s  |  Scale %s  |  Alt+L Look | Alt+R Wet | Alt+P Photo",
+                "%s  |  Scale %s  |  Ctrl+Shift+L Look | R Wet | P Photo",
                 live_phase_label,
                 World.format_time_scale(active_time_scale)
             )
@@ -2091,7 +2155,7 @@ vise.ui.on_hud(function()
         vise.ui.draw_text(
             x + 14,
             y + 48,
-            "Alt+K Smart Pacing  |  Alt+H Clean HUD  |  Alt+0 Restore",
+            "Ctrl+Shift+K Pacing  |  H Clean HUD  |  0 Restore",
             0.70,
             0.76,
             0.86,

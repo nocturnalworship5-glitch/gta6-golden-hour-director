@@ -18,13 +18,13 @@ A sleek, **zero-game-file-edit** cinematic lighting director, smart daylight pac
 ## Highlights
 
 - **8 Handcrafted Leonida Looks** with smoothstep weather, puddle, ocean wave, wind, and optional sun-arc sweep transitions.
-- **Neon Wet Streets Reflections Boost (`Alt+R`)** - get mirror-wet ray-traced neon reflections on clear skies with **zero rain particle FPS penalty** (ideal for 8 GB GPUs and high-FPS setups).
-- **Smart Golden-Hour Daylight Pacing (`Alt+K`)** - keeps the world alive while stretching **Golden Hour (~3.5x longer)**, **Sunrise (~2.8x longer)**, and **Neon Nights (~1.8x longer)**, gliding briskly past flat midday and dead late-night, and automatically adopting mission or sleep clock jumps.
-- **Full 6-DoF Photo Mode Studio (`Alt+P`)** - real-time steady-clock camera movement that stays silky-smooth even when action is frozen at `0.05x`, freezes both player ped and active vehicle cleanly for mid-drift shots, and automatically restores your exact prior time scale & clock state on exit.
+- **Neon Wet Streets Reflections Boost (`Ctrl+Shift+R`)** - get mirror-wet ray-traced neon reflections on clear skies with **zero rain particle FPS penalty** (ideal for 8 GB GPUs and high-FPS setups).
+- **Opt-In Smart Golden-Hour Daylight Pacing (`Ctrl+Shift+K`)** - off by default for 100% untouched stock RTGI; when enabled, gently stretches **Golden Hour (~3.5x longer)**, **Sunrise (~2.8x longer)**, and **Neon Nights (~1.8x longer)** while gliding briskly past flat midday and dead late-night.
+- **Full 6-DoF Photo Mode Studio (`Ctrl+Shift+P`)** - real-time steady-clock camera movement that stays silky-smooth even when action is frozen at `0.05x`, freezes both player ped and active vehicle cleanly for mid-drift shots, and automatically restores your exact prior time scale & clock state on exit.
 - **Live Sun Scrubber (`[` / `]` or D-Pad Left/Right)** - move sunbeams and shadows in real time while framing inside Photo Mode.
-- **Pro Lenses & Composition Overlays (`Alt+G`)** - `24mm`, `35mm`, `50mm`, `85mm`, `135mm` FOV presets, **Rule of Thirds**, **Golden Ratio (Phi)**, and **2.39:1 Anamorphic Cinema Bars**.
-- **Clean Hide HUD (`Alt+H`)** - hides the game HUD, minimap, director pill, and composition grids for spotless screenshots.
-- **Full Keyboard + Controller Support** (Xbox & DualSense) + **`vise-menu` Extensions** + **VISE Overlay Studio Panel** + persistent settings (`vise.storage`) + clean automatic teardown on reload/unload.
+- **Pro Lenses & Composition Overlays (`Ctrl+Shift+G`)** - `24mm`, `35mm`, `50mm`, `85mm`, `135mm` FOV presets, **Rule of Thirds**, **Golden Ratio (Phi)**, and **2.39:1 Anamorphic Cinema Bars** (defaults to `Off`).
+- **Clean Hide HUD (`Ctrl+Shift+H`)** - hides the game HUD, minimap, director pill, and composition grids for spotless screenshots.
+- **DLSS Frame Generation Focus-Safe & Zero Idle Overhead** - uses `Ctrl+Shift+...` hotkeys (never triggers Windows `Alt` focus bounces or resets DLSS-G) with **0 native calls per frame when idle**.
 
 ---
 
@@ -40,7 +40,7 @@ A sleek, **zero-game-file-edit** cinematic lighting director, smart daylight pac
 
 ---
 
-## The 8 Curated Looks (`Alt+L` cycles + Natural Live)
+## The 8 Curated Looks (`Ctrl+Shift+L` cycles + Natural Live)
 
 | # | Look | Time | Sky | Wet Roads | Ocean Waves | Vibe |
 |---|---|---|---|---|---|---|
@@ -67,36 +67,36 @@ A sleek, **zero-game-file-edit** cinematic lighting director, smart daylight pac
 3. Launch the game - VISE loads it automatically!
 
 ### Option 2: Official VISE `.vmod` Package Install
-1. Download `golden-hour-director-1.0.0.vmod` from the **[Latest Release](https://github.com/nocturnalworship5-glitch/gta6-golden-hour-director/releases/latest)**.
+1. Download `golden-hour-director-1.0.1.vmod` from the **[Latest Release](https://github.com/nocturnalworship5-glitch/gta6-golden-hour-director/releases/latest)**.
 2. Install with `vise-manage`:
    ```powershell
-   python tools/vise-manage.py mod install golden-hour-director-1.0.0.vmod --target "E:\VODKA"
+   python tools/vise-manage.py mod install golden-hour-director-1.0.1.vmod --target "E:\VODKA"
    ```
 
 ### Uninstall / Disable
 - Toggle it off anytime in **VODKA Launcher -> Mods -> VISE -> Scripts**, or delete `scripts\golden_hour_director.luau` (or run `vise-manage.py mod remove golden-hour-director --target "E:\VODKA"`).
-- Every world override, camera, HUD visibility flag, and clock state restores automatically on unload or with `Alt+0`.
+- Every world override, camera, HUD visibility flag, and clock state restores automatically on unload or with `Ctrl+Shift+0`.
 
 ---
 
 ## Controls
 
-All global shortcuts use non-overlapping `Alt` combinations so normal driving, combat, and typing are never interrupted.
+All global shortcuts use DLSS Frame Generation focus-safe `Ctrl+Shift` combinations (never triggers Windows `Alt` system-menu focus bounces or interrupts normal driving, combat, or typing).
 
 ### Global Hotkeys
 | Shortcut | Action |
 |---|---|
-| `Alt + L` | Cycle through all **8 Looks** -> **Natural Live** |
-| `Alt + P` | Toggle **6-DoF Photo Mode Studio** |
-| `Alt + H` | Toggle **Clean Hide HUD** (game HUD, minimap, pill & grids) |
-| `Alt + R` | Toggle **Neon Wet Streets Reflections Boost** |
-| `Alt + K` | Toggle **Smart Golden-Hour Daylight Pacing** |
-| `Ctrl + Alt + K` | Toggle **Freeze Sun & Clock** |
-| `Alt + G` | Cycle **Composition Guides / 2.39:1 Cinema Bars** |
-| `Alt + M` | Cycle **Slow-Motion** (`1.00x -> 0.50x -> 0.25x -> 0.05x`) |
-| `Alt + 0` | **Full Clean Restore** (camera, HUD, dynamic weather, stock clock, `1.00x`) |
+| `Ctrl + Shift + L` | Cycle through all **8 Looks** -> **Natural Live** |
+| `Ctrl + Shift + P` | Toggle **6-DoF Photo Mode Studio** |
+| `Ctrl + Shift + H` | Toggle **Clean Hide HUD** (game HUD, minimap, pill & grids) |
+| `Ctrl + Shift + R` | Toggle **Neon Wet Streets Reflections Boost** |
+| `Ctrl + Shift + K` | Toggle **Smart Golden-Hour Daylight Pacing** (opt-in, off by default) |
+| `Ctrl + Shift + C` | Toggle **Freeze Sun & Clock** |
+| `Ctrl + Shift + G` | Cycle **Composition Guides / 2.39:1 Cinema Bars** |
+| `Ctrl + Shift + 9` | Cycle **Slow-Motion** (`1.00x -> 0.50x -> 0.25x -> 0.05x`) |
+| `Ctrl + Shift + 0` | **Full Clean Restore** (camera, HUD, dynamic weather, stock clock, `1.00x`) |
 
-### Inside Photo Mode (`Alt + P`)
+### Inside Photo Mode (`Ctrl + Shift + P`)
 | Control | Keyboard | Controller (Xbox / PlayStation) |
 |---|---|---|
 | Fly Forward / Strafe | `W A S D` | `Left Stick` |
@@ -106,11 +106,11 @@ All global shortcuts use non-overlapping `Alt` combinations so normal driving, c
 | Zoom FOV | `Z` / `C` | `D-Pad Up` / `D-Pad Down` |
 | **Live Sun Scrubber (±15m)** | `[` / `]` | `D-Pad Left` / `D-Pad Right` |
 | Speed Boost (3x) | Hold `Shift` | Hold `L3` |
-| Precision Micro-Framing | Hold `Alt` (`Alt+Q/E` adjusts speed) | Light stick tilt |
+| Precision Micro-Framing | Hold `Tab` (`Tab+Q/E` adjusts speed) | Light stick tilt |
 | Reset Lens (35mm / Roll 0) | `R` | - |
-| Clean Hide HUD | `Alt + H` | `Y` / `Triangle` |
-| Cycle Composition Guides | `Alt + G` | `X` / `Square` |
-| Exit Photo Mode | `Alt + P` | `B` / `Circle` |
+| Clean Hide HUD | `Ctrl + Shift + H` | `Y` / `Triangle` |
+| Cycle Composition Guides | `Ctrl + Shift + G` | `X` / `Square` |
+| Exit Photo Mode | `Ctrl + Shift + P` | `B` / `Circle` |
 
 ### In-Game Menus
 - **`vise-menu` -> Extensions -> Golden Hour & Neon Director**: Quick toggles and 1-click looks.
