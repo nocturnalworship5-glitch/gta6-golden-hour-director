@@ -28,6 +28,18 @@ A sleek, **zero-game-file-edit** cinematic lighting director, smart daylight pac
 
 ---
 
+## Visual Look Showcase
+
+*Illustrative visual concept previews showing the target mood of the lighting looks and wet-street ray-traced reflection boost (zero rain particle FPS penalty).*
+
+| Default Midday vs. Golden Hour & Neon Vice | Miami Golden Hour (`18:35`) |
+| :---: | :---: |
+| ![Before vs After Lighting](assets/gallery/01_before_after.jpg) | ![Miami Golden Hour](assets/gallery/02_miami_golden_hour.jpg) |
+| **Neon Vice Wet Night (`22:45`, Clear Sky + Mirror RT Streets)** | **Vice Pink Dusk (`19:25`, Keys Causeway)** |
+| ![Neon Vice Wet Night](assets/gallery/03_neon_wet_night.jpg) | ![Vice Pink Dusk](assets/gallery/04_vice_pink_dusk.jpg) |
+
+---
+
 ## The 8 Curated Looks (`Alt+L` cycles + Natural Live)
 
 | # | Look | Time | Sky | Wet Roads | Ocean Waves | Vibe |
